@@ -15,8 +15,13 @@
 
 #include <boost/asio/awaitable.hpp>
 #include <boost/asio/ssl/context.hpp>
-#include <boost/capy/polystore.hpp>
 #include <boost/url/url.hpp>
+
+namespace boost {
+namespace capy {
+class polystore;
+} // capy
+} // boost
 
 namespace asio       = boost::asio;
 namespace capy        = boost::capy;
