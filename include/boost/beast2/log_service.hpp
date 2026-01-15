@@ -12,11 +12,15 @@
 
 #include <boost/beast2/detail/config.hpp>
 #include <boost/beast2/logger.hpp>
-#include <boost/capy/polystore.hpp>
 #include <boost/core/detail/string_view.hpp>
 #include <vector>
 
 namespace boost {
+
+namespace capy {
+class polystore;
+}
+
 namespace beast2 {
 
 class BOOST_SYMBOL_VISIBLE
