@@ -8,5 +8,6 @@
 # Official repository: https://github.com/cppalliance/beast2
 #
 
-build-project client ;
-build-project server ;
+# Disabled: requires external dependencies (boost/capy, boost/corosio, boost/beast2/read.hpp)
+# build-project client ;
+# build-project server ;

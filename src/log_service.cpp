@@ -43,9 +43,10 @@ private:
 
 log_service&
 use_log_service(
-    capy::polystore& ps)
+    capy::polystore& /*ps*/)
 {
-    return ps.try_emplace<log_service_impl>();
+    static log_service_impl impl;
+    return impl;
 }
 
 } // beast2

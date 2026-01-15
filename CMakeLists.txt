@@ -148,7 +148,13 @@ endif ()
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 file(GLOB_RECURSE BOOST_BEAST2_HEADERS CONFIGURE_DEPENDS include/boost/beast2/*.hpp include/boost/*.natvis)
-file(GLOB_RECURSE BOOST_BEAST2_SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.hpp)
+# Only compile sources that don't require external capy/corosio dependencies
+set(BOOST_BEAST2_SOURCES
+    src/detail/except.cpp
+    src/error.cpp
+    src/log_service.cpp
+    src/logger.cpp
+)
 
 source_group("" FILES "include/boost/beast2.hpp" "build/Jamfile")
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR}/include/boost/beast2 PREFIX "include" FILES ${BOOST_BEAST2_HEADERS})

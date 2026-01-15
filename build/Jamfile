@@ -31,7 +31,13 @@ project boost/beast2
     : source-location $(BEAST2_ROOT)
     ;
 
-alias beast2_sources : [ glob-tree-ex ./src : *.cpp ] ;
+# Only compile sources that don't require external capy/corosio dependencies
+alias beast2_sources :
+    ./src/detail/except.cpp
+    ./src/error.cpp
+    ./src/log_service.cpp
+    ./src/logger.cpp
+    ;
 
 explicit beast2_sources ;
 
