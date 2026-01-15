@@ -1150,6 +1150,7 @@ jobs:
   # Triggers on:
   #   1. Push to ANY branch that fails CI (new SLODD issue)
   #   2. SLODD PR (slodd/fix-*) that fails CI (iteration)
+  # Note: Uses pull_request_target for SLODD PRs from forks to access secrets
   #############################################################################
   slodd-notify:
     name: SLODD Notify
@@ -1159,7 +1160,7 @@ jobs:
       (needs.build.result == 'failure' || needs.changelog.result == 'failure' || needs.antora.result == 'failure') &&
       (
         (github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip-slodd]')) ||
-        (github.event_name == 'pull_request' && startsWith(github.head_ref, 'slodd/fix-'))
+        ((github.event_name == 'pull_request' || github.event_name == 'pull_request_target') && startsWith(github.head_ref, 'slodd/fix-'))
       )
     runs-on: ubuntu-latest
     steps:
@@ -1168,7 +1169,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ "${{ github.event_name }}" == "pull_request" ]; then
+          if [ "${{ github.event_name }}" == "pull_request" ] || [ "${{ github.event_name }}" == "pull_request_target" ]; then
             # SLODD PR iteration
             echo "is_iteration=true" >> "$GITHUB_OUTPUT"
             PR_NUMBER="${{ github.event.pull_request.number }}"
