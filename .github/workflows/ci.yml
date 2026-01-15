@@ -1149,8 +1149,8 @@ jobs:
   # SLODD: Notify boost-workspace on CI failure
   # Triggers on:
   #   1. Push to ANY branch that fails CI (new SLODD issue)
-  #   2. SLODD PR (slodd/fix-*) that fails CI (iteration)
-  # Note: Uses pull_request_target for SLODD PRs from forks to access secrets
+  #   2. SLODD PR (slodd/fix-*) that fails CI (iteration) - ONLY via pull_request_target
+  # Note: pull_request events for SLODD branches are skipped (no secret access from forks)
   #############################################################################
   slodd-notify:
     name: SLODD Notify
@@ -1160,14 +1160,14 @@ jobs:
       (needs.build.result == 'failure' || needs.changelog.result == 'failure' || needs.antora.result == 'failure') &&
       (
         (github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip-slodd]')) ||
-        ((github.event_name == 'pull_request' || github.event_name == 'pull_request_target') && startsWith(github.head_ref, 'slodd/fix-'))
+        (github.event_name == 'pull_request_target' && startsWith(github.head_ref, 'slodd/fix-'))
       )
     runs-on: ubuntu-latest
     steps:
       - name: Determine SLODD context
         id: context
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.SLODD_TRIGGER_TOKEN }}
         run: |
           if [ "${{ github.event_name }}" == "pull_request" ] || [ "${{ github.event_name }}" == "pull_request_target" ]; then
             # SLODD PR iteration
