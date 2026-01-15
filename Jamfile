@@ -10,3 +10,6 @@
 build-project build ;
 build-project example ;
 build-project test ;
+
+alias example ;
+alias test ;
