@@ -31,19 +31,17 @@ project boost/beast2
     : source-location $(BEAST2_ROOT)
     ;
 
-alias beast2_sources : [ glob-tree-ex ./src : *.cpp ] ;
+alias beast2_sources : [ glob-tree-ex ./src : *.cpp : ^src/server/http_server.cpp ] ;
 
 explicit beast2_sources ;
 
 lib boost_beast2
    : beast2_sources
    : requirements
-     <library>/boost//corosio
      <library>/boost//http
      <include>../
      <define>BOOST_BEAST2_SOURCE
    : usage-requirements
-     <library>/boost//corosio
      <library>/boost//http
    ;
 
