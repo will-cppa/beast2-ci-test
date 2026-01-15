@@ -121,6 +121,13 @@ if (BOOST_BEAST2_IS_ROOT)
         add_subdirectory(${BOOST_SRC_DIR} Dependencies/boost EXCLUDE_FROM_ALL)
         set(BUILD_TESTING ${PREV_BUILD_TESTING} CACHE BOOL "Build the tests." FORCE)
         set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${BOOST_SRC_DIR}/tools/cmake/include")
+        # Add capy include path if Boost::capy doesn't properly export it
+        if (TARGET Boost::capy AND EXISTS "${BOOST_SRC_DIR}/libs/capy/include")
+            get_target_property(_capy_includes Boost::capy INTERFACE_INCLUDE_DIRECTORIES)
+            if (NOT _capy_includes)
+                target_include_directories(Boost::capy INTERFACE "${BOOST_SRC_DIR}/libs/capy/include")
+            endif ()
+        endif ()
     else ()
         # From Boost Package
         find_package(Boost REQUIRED COMPONENTS capy corosio http json program_options scope system url)
