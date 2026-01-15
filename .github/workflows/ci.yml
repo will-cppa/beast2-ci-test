@@ -1125,14 +1125,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$(pwd)"
-
+          
           BOOST_SRC_DIR="$(pwd)/boost-root"
           export BOOST_SRC_DIR
           cd boost-root/libs/beast2
-
+          
           cd doc
           bash ./build_antora.sh
-
+          
           # Antora returns zero even if it fails, so we check if the site directory exists
           if [ ! -d "build/site" ]; then
               echo "Antora build failed"
@@ -1144,86 +1144,3 @@ jobs:
         with:
           name: antora-docs-${{ matrix.name }}
           path: boost-root/libs/beast2/doc/build/site
-
-  #############################################################################
-  # SLODD: Notify boost-workspace on CI failure
-  # Triggers on:
-  #   1. Push to ANY branch that fails CI (new SLODD issue)
-  #   2. SLODD PR (slodd/fix-*) that fails CI (iteration) - ONLY via pull_request_target
-  # Note: pull_request events for SLODD branches are skipped (no secret access from forks)
-  #############################################################################
-  slodd-notify:
-    name: SLODD Notify
-    needs: [build, changelog, antora]
-    if: |
-      always() &&
-      (needs.build.result == 'failure' || needs.changelog.result == 'failure' || needs.antora.result == 'failure') &&
-      (
-        (github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip-slodd]')) ||
-        (github.event_name == 'pull_request_target' && startsWith(github.head_ref, 'slodd/fix-'))
-      )
-    runs-on: ubuntu-latest
-    steps:
-      - name: Determine SLODD context
-        id: context
-        env:
-          GH_TOKEN: ${{ secrets.SLODD_TRIGGER_TOKEN }}
-        run: |
-          if [ "${{ github.event_name }}" == "pull_request" ] || [ "${{ github.event_name }}" == "pull_request_target" ]; then
-            # SLODD PR iteration
-            echo "is_iteration=true" >> "$GITHUB_OUTPUT"
-            PR_NUMBER="${{ github.event.pull_request.number }}"
-            echo "pr_number=${PR_NUMBER}" >> "$GITHUB_OUTPUT"
-            # Extract base branch from PR
-            BASE_BRANCH="${{ github.event.pull_request.base.ref }}"
-            echo "base_branch=${BASE_BRANCH}" >> "$GITHUB_OUTPUT"
-            # Extract original SHA from branch name (slodd/fix-{sha})
-            HEAD_BRANCH="${{ github.head_ref }}"
-            ORIGINAL_SHA=$(echo "${HEAD_BRANCH}" | sed 's/slodd\/fix-//')
-            echo "original_sha=${ORIGINAL_SHA}" >> "$GITHUB_OUTPUT"
-            # Get issue number from PR body
-            ISSUE_NUMBER=$(gh pr view "${PR_NUMBER}" --repo "${{ github.repository }}" --json body --jq '.body' | grep -oE 'Fixes #[0-9]+' | grep -oE '[0-9]+' || echo "")
-            echo "issue_number=${ISSUE_NUMBER}" >> "$GITHUB_OUTPUT"
-            # Count commits for iteration number
-            CURRENT_ITER=$(gh pr view "${PR_NUMBER}" --repo "${{ github.repository }}" --json commits --jq '.commits | length')
-            ITERATION=$((CURRENT_ITER + 1))
-            echo "iteration=${ITERATION}" >> "$GITHUB_OUTPUT"
-            echo "sha=${ORIGINAL_SHA}" >> "$GITHUB_OUTPUT"
-            echo "=== SLODD Iteration ==="
-            echo "PR: #${PR_NUMBER}, Issue: #${ISSUE_NUMBER}, Iteration: ${ITERATION}, Base: ${BASE_BRANCH}"
-          else
-            # New push to any branch
-            echo "is_iteration=false" >> "$GITHUB_OUTPUT"
-            echo "pr_number=" >> "$GITHUB_OUTPUT"
-            echo "issue_number=" >> "$GITHUB_OUTPUT"
-            echo "iteration=1" >> "$GITHUB_OUTPUT"
-            echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
-            # Extract branch name from ref (refs/heads/branch-name -> branch-name)
-            BRANCH_NAME="${{ github.ref_name }}"
-            echo "base_branch=${BRANCH_NAME}" >> "$GITHUB_OUTPUT"
-            echo "=== New SLODD Fix on branch: ${BRANCH_NAME} ==="
-          fi
-
-      - name: Trigger SLODD
-        env:
-          GH_TOKEN: ${{ secrets.SLODD_TRIGGER_TOKEN }}
-        run: |
-          echo "Triggering SLODD..."
-          curl -X POST \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            https://api.github.com/repos/cppalliance/boost-workspace/dispatches \
-            -d "{
-              \"event_type\": \"slodd-fix\",
-              \"client_payload\": {
-                \"repo\": \"${{ github.repository }}\",
-                \"run_id\": \"${{ github.run_id }}\",
-                \"sha\": \"${{ steps.context.outputs.sha }}\",
-                \"branch\": \"${{ steps.context.outputs.base_branch }}\",
-                \"actor\": \"${{ github.actor }}\",
-                \"issue_number\": \"${{ steps.context.outputs.issue_number }}\",
-                \"pr_number\": \"${{ steps.context.outputs.pr_number }}\",
-                \"iteration\": \"${{ steps.context.outputs.iteration }}\"
-              }
-            }"
-          echo "SLODD triggered!"
