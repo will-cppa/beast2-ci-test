@@ -159,6 +159,16 @@ function(boost_beast2_setup_properties target)
     target_include_directories(${target}
         PUBLIC "${PROJECT_SOURCE_DIR}/include"
         PRIVATE "${PROJECT_SOURCE_DIR}")
+    # Add capy include path if Boost::capy doesn't properly export it
+    if (TARGET Boost::capy)
+        get_target_property(_capy_includes Boost::capy INTERFACE_INCLUDE_DIRECTORIES)
+        if (NOT _capy_includes)
+            get_filename_component(_libs_dir "${PROJECT_SOURCE_DIR}" DIRECTORY)
+            if (EXISTS "${_libs_dir}/capy/include")
+                set_target_properties(Boost::capy PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_libs_dir}/capy/include")
+            endif ()
+        endif ()
+    endif ()
     target_link_libraries(${target} PUBLIC ${BOOST_BEAST2_DEPENDENCIES})
     find_package(Threads REQUIRED)
     target_link_libraries(${target} PUBLIC Threads::Threads)
