@@ -712,6 +712,13 @@ jobs:
           repository: cppalliance/capy
           ref: develop
 
+      - name: Clone Boost.Corosio
+        uses: actions/checkout@v3
+        with:
+          path: corosio-root
+          repository: cppalliance/corosio
+          ref: develop
+
       - name: Setup C++
         uses: alandefreitas/cpp-actions/setup-cpp@v1.9.0
         id: setup-cpp
@@ -743,11 +750,13 @@ jobs:
             http-proto-root
             buffers-root
             capy-root
+            corosio-root
           scan-modules-ignore: |
             beast2
             http
             buffers
             capy
+            corosio
 
       - name: Install Packages (Windows)
         uses: alandefreitas/cpp-actions/package-install@v1.9.0
@@ -825,6 +834,7 @@ jobs:
           cp -r "$workspace_root"/http-proto-root libs/http
           cp -r "$workspace_root"/buffers-root libs/buffers
           cp -r "$workspace_root"/capy-root libs/capy
+          cp -r "$workspace_root"/corosio-root libs/corosio
 
       - name: Boost B2 Workflow
         uses: alandefreitas/cpp-actions/b2-workflow@v1.9.0
@@ -846,7 +856,7 @@ jobs:
           cxxflags: ${{ (matrix.asan && '-fsanitize=pointer-subtract') || '' }}
           user-config: ${{ ((startsWith(matrix.runs-on, 'windows') || startsWith(matrix.runs-on, 'macOS')) && format('{0}/user-config.jam', steps.patch.outputs.workspace_root)) || '' }}
           stop-on-error: true
-          extra-args: "libs/beast2/example"
+          extra-args: "libs/${{ steps.patch.outputs.module }}/example"
 
       - name: Boost CMake Workflow
         uses: alandefreitas/cpp-actions/cmake-workflow@v1.9.0
@@ -873,7 +883,7 @@ jobs:
           export-compile-commands: ${{ matrix.time-trace }}
           package: false
           package-artifact: false
-          ref-source-dir: boost-root/libs/beast2
+          ref-source-dir: boost-root/libs/${{ steps.patch.outputs.module }}
           toolchain: ${{ (startsWith(matrix.runs-on, 'windows') && steps.patch-user-config.outputs.toolchain) || '' }}
 
       - name: Set Path
@@ -905,7 +915,7 @@ jobs:
           extra-args: |
             -D BOOST_CI_INSTALL_TEST=ON
             -D CMAKE_PREFIX_PATH=${{ steps.patch.outputs.workspace_root }}/.local
-          ref-source-dir: boost-root/libs/beast2
+          ref-source-dir: boost-root/libs/${{ steps.patch.outputs.module }}
           trace-commands: true
           toolchain: ${{ (startsWith(matrix.runs-on, 'windows') && steps.patch-user-config.outputs.toolchain) || '' }}
 
@@ -927,7 +937,7 @@ jobs:
           install: false
           cmake-version: '>=3.20'
           extra-args: -D BOOST_CI_INSTALL_TEST=OFF
-          ref-source-dir: boost-root/libs/beast2/test/cmake_test
+          ref-source-dir: boost-root/libs/${{ steps.patch.outputs.module }}/test/cmake_test
           toolchain: ${{ (startsWith(matrix.runs-on, 'windows') && steps.patch-user-config.outputs.toolchain) || '' }}
 
       # - name: Root Project CMake Workflow
@@ -957,7 +967,7 @@ jobs:
         uses: alandefreitas/cpp-actions/flamegraph@v1.9.0
         if: matrix.time-trace
         with:
-          source-dir: boost-root/libs/beast2
+          source-dir: boost-root/libs/${{ steps.patch.outputs.module }}
           build-dir: boost-root/__build_cmake_test__
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -1059,6 +1069,13 @@ jobs:
           repository: cppalliance/capy
           ref: develop
 
+      - name: Clone Boost.Corosio
+        uses: actions/checkout@v3
+        with:
+          path: corosio-root
+          repository: cppalliance/corosio
+          ref: develop
+
       - name: Clone Boost
         uses: alandefreitas/cpp-actions/boost-clone@v1.9.0
         id: boost-clone
@@ -1071,11 +1088,13 @@ jobs:
             http-proto-root
             buffers-root
             capy-root
+            corosio-root
           scan-modules-ignore: |
             beast2
             http
             buffers
             capy
+            corosio
 
       - name: Patch Boost
         id: patch
@@ -1111,6 +1130,7 @@ jobs:
           cp -r "$workspace_root"/http-proto-root libs/http
           cp -r "$workspace_root"/buffers-root libs/buffers
           cp -r "$workspace_root"/capy-root libs/capy
+          cp -r "$workspace_root"/corosio-root libs/corosio
 
       - uses: actions/setup-node@v4
         with:
@@ -1125,14 +1145,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$(pwd)"
-          
+
           BOOST_SRC_DIR="$(pwd)/boost-root"
           export BOOST_SRC_DIR
-          cd boost-root/libs/beast2
-          
+          cd boost-root/libs/${{ steps.patch.outputs.module }}
+
           cd doc
           bash ./build_antora.sh
-          
+
           # Antora returns zero even if it fails, so we check if the site directory exists
           if [ ! -d "build/site" ]; then
               echo "Antora build failed"
@@ -1143,4 +1163,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: antora-docs-${{ matrix.name }}
-          path: boost-root/libs/beast2/doc/build/site
+          path: boost-root/libs/${{ steps.patch.outputs.module }}/doc/build/site
